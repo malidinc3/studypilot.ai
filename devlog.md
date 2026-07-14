@@ -60,3 +60,14 @@ Finally, the chunks are saved into sample_chunks.json.
 - Write simple tests for TextChunker
 - Test chunking with fake sample text
 - Prepare for saving documents, pages, and chunks into a database
+
+### Tests Added
+- Added pytest to the project
+- Created test_chunk_service.py
+- Tested split_text without overlap
+- Tested split_text with overlap
+- Tested chunk_id and page_number generation
+- Tested invalid chunk_overlap validation
+
+### Test Result
+- 4 tests passed successfully

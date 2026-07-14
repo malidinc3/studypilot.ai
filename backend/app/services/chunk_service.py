@@ -1,4 +1,3 @@
-from email.mime import text
 
 
 class TextChunker:
