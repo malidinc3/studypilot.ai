@@ -1,5 +1,5 @@
 from pypdf import PdfReader
-from services.text_utils import clean_text
+from backend.app.services.text_utils import clean_text
 
 
 class PDFTextExtractor:

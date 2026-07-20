@@ -1,12 +1,13 @@
 import sqlite3
+from backend.app.core.config import DATABASE_PATH
 
 
-def get_connection(database_path: str = "data/database/studypilot.db"):
+def get_connection(database_path=DATABASE_PATH): 
     connection = sqlite3.connect(database_path)
     return connection
 
 
-def create_tables(database_path: str = "data/database/studypilot.db") -> None:
+def create_tables(database_path=DATABASE_PATH):
     connection = get_connection(database_path)
     cursor = connection.cursor()
 
@@ -44,7 +45,7 @@ def create_tables(database_path: str = "data/database/studypilot.db") -> None:
     connection.commit()
     connection.close()
 
-def insert_document(filename: str, database_path: str = "data/database/studypilot.db") -> int:
+def insert_document(filename: str, database_path=DATABASE_PATH):
     connection = get_connection(database_path)
     cursor = connection.cursor()
 
@@ -60,7 +61,7 @@ def insert_document(filename: str, database_path: str = "data/database/studypilo
 
     return document_id
 
-def insert_pages(document_id: int, pages: list[dict], database_path: str = "data/database/studypilot.db") -> None:
+def insert_pages(document_id: int, pages: list[dict], database_path=DATABASE_PATH) -> None:
     connection = get_connection(database_path)
     cursor = connection.cursor()
 
@@ -77,7 +78,7 @@ def insert_pages(document_id: int, pages: list[dict], database_path: str = "data
     connection.commit()
     connection.close()
 
-def insert_chunks(document_id: int, chunks: list[dict], database_path: str = "data/database/studypilot.db") -> None:
+def insert_chunks(document_id: int, chunks: list[dict], database_path=DATABASE_PATH) -> None:
     connection = get_connection(database_path)
     cursor = connection.cursor()
 
@@ -97,7 +98,7 @@ def insert_chunks(document_id: int, chunks: list[dict], database_path: str = "da
     connection.commit()
     connection.close()
 
-def clear_database(database_path: str = "data/database/studypilot.db") -> None:
+def clear_database(database_path=DATABASE_PATH) -> None:
     connection = get_connection(database_path)
     cursor = connection.cursor()
 
@@ -108,7 +109,7 @@ def clear_database(database_path: str = "data/database/studypilot.db") -> None:
     connection.commit()
     connection.close()
 
-def get_documents(database_path: str = "data/database/studypilot.db") -> list[dict]:
+def get_documents(database_path=DATABASE_PATH) -> list[dict]:
     connection = get_connection(database_path)
     cursor = connection.cursor()
 
@@ -125,7 +126,7 @@ def get_documents(database_path: str = "data/database/studypilot.db") -> list[di
     
     return documents
 
-def get_pages_by_document_id(document_id: int, database_path: str = "data/database/studypilot.db") -> list[dict]:
+def get_pages_by_document_id(document_id: int, database_path=DATABASE_PATH) -> list[dict]:
     connection = get_connection(database_path)
     cursor = connection.cursor()
 
@@ -146,7 +147,7 @@ def get_pages_by_document_id(document_id: int, database_path: str = "data/databa
     
     return pages
 
-def get_chunks_by_document_id(document_id: int, database_path: str = "data/database/studypilot.db") -> list[dict]:
+def get_chunks_by_document_id(document_id: int, database_path=DATABASE_PATH) -> list[dict]:
     connection = get_connection(database_path)
     cursor = connection.cursor()
 
