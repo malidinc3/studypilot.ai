@@ -14,3 +14,15 @@ SAMPLES_DIR = DATA_DIR / "samples"
 
 # Dosyalar
 DATABASE_PATH = DATABASE_DIR / "studypilot.db"
+
+# Ollama yapılandırması
+OLLAMA_HOST = "http://localhost:11434"
+EMBEDDING_MODEL = "nomic-embed-text"
+
+QDRANT_STORAGE_PATH = DATA_DIR / "qdrant"
+QDRANT_COLLECTION_NAME = "study_chunks"
+
+LLM_MODEL = "qwen2.5:3b"
+
+RAG_TOP_K = 5
+RAG_SCORE_THRESHOLD = 0.57

@@ -17,9 +17,27 @@ from backend.app.services.database_service import (
     insert_document,
     insert_pages,
     insert_chunks,
+    get_chunks_by_ids,
 )
+from backend.app.services.embedding_service import EmbeddingService
+from backend.app.services.vector_service import VectorService
+
+from pydantic import BaseModel, Field
+
+from backend.app.core.config import RAG_TOP_K
+from backend.app.services.rag_service import RAGService
  
 app = FastAPI()
+
+class AskRequest(BaseModel):
+    question: str = Field(
+        min_length=1,
+    )
+    limit: int = Field(
+        default=RAG_TOP_K,
+        ge=1,
+        le=20,
+    )
 
 
 @app.get("/")
@@ -64,7 +82,30 @@ def upload_pdf(file: UploadFile = File(...)):
     chunker = TextChunker()
     chunks = chunker.create_chunks_from_pages(pages)
 
-    insert_chunks(document_id, chunks)        
+    inserted_chunks=insert_chunks(document_id, chunks)
+    embedding_service = EmbeddingService()
+    vector_service = VectorService()  
+
+    chunk_texts = []
+
+    for chunk in inserted_chunks:
+        chunk_text = chunk["text"]
+        chunk_texts.append(chunk_text)
+
+    embeddings = embedding_service.create_embeddings(
+        chunk_texts
+    )      
+
+    for chunk, embedding in zip(inserted_chunks, embeddings):
+        vector_service.store_embedding(
+            point_id=chunk["id"],
+            embedding=embedding,
+            chunk_id=chunk["id"],
+            document_id=chunk["document_id"],
+            page_number=chunk["page_number"],
+    )
+    vector_service.client.close()
+
     end = time.perf_counter()
 
     print(f"Upload completed in {end - start:.2f} seconds")
@@ -76,3 +117,72 @@ def upload_pdf(file: UploadFile = File(...)):
     "chunks": len(chunks),
     "processing_time": round(end - start, 2)
     }
+
+@app.get("/search")
+def search(
+    question: str,
+    limit: int = 5,
+):
+    embedding_service = EmbeddingService()
+    vector_service = VectorService()
+
+    try:
+        query_embedding = embedding_service.create_embedding(
+            question
+        )
+
+        results = vector_service.search_similar(
+            query_embedding=query_embedding,
+            limit=limit,
+        )
+
+        chunk_ids = []
+
+        for result in results:
+            chunk_id = result.payload["chunk_id"]
+            chunk_ids.append(chunk_id)
+
+        retrieved_chunks = get_chunks_by_ids(
+            chunk_ids
+        )
+
+        scores_by_chunk_id = {}
+
+        for result in results:
+            chunk_id = result.payload["chunk_id"]
+            scores_by_chunk_id[chunk_id] = result.score
+
+        search_results = []
+
+        for chunk in retrieved_chunks:
+            chunk_id = chunk["id"]
+
+            search_result = {
+                "id": chunk["id"],
+                "document_id": chunk["document_id"],
+                "page_number": chunk["page_number"],
+                "score": scores_by_chunk_id.get(chunk_id),
+                "text": chunk["text"],
+            }
+
+            search_results.append(search_result)
+
+        return search_results
+
+    finally:
+        vector_service.client.close()
+
+
+
+@app.post("/ask")
+def ask_question(
+    request: AskRequest,
+):
+    rag_service = RAGService()
+
+    result = rag_service.ask(
+        question=request.question,
+        limit=request.limit,
+    )
+
+    return result

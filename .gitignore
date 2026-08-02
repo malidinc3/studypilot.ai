@@ -7,3 +7,4 @@ venv/
 data/uploads/
 data/processed/
 data/database/
+data/qdrant/

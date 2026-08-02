@@ -81,6 +81,7 @@ def insert_pages(document_id: int, pages: list[dict], database_path=DATABASE_PAT
 def insert_chunks(document_id: int, chunks: list[dict], database_path=DATABASE_PATH) -> None:
     connection = get_connection(database_path)
     cursor = connection.cursor()
+    inserted_chunks = []
 
     for chunk in chunks:
         cursor.execute("""
@@ -92,11 +93,25 @@ def insert_chunks(document_id: int, chunks: list[dict], database_path=DATABASE_P
             chunk["chunk_id"],
             chunk["start_char"],
             chunk["end_char"],
-            chunk["text"]
-        ))
+            chunk["text"],
+        ),)
+
+        database_chunk_id = cursor.lastrowid
+
+        inserted_chunks.append({
+            "id": database_chunk_id,
+            "document_id": document_id,
+            "page_number": chunk["page_number"],
+            "chunk_id": chunk["chunk_id"],
+            "start_char": chunk["start_char"],
+            "end_char": chunk["end_char"],
+            "text": chunk["text"],
+        })
 
     connection.commit()
     connection.close()
+    
+    return inserted_chunks
 
 def clear_database(database_path=DATABASE_PATH) -> None:
     connection = get_connection(database_path)
@@ -170,3 +185,56 @@ def get_chunks_by_document_id(document_id: int, database_path=DATABASE_PATH) -> 
 
     
     return chunks
+
+def get_chunks_by_ids(
+    chunk_ids: list[int],
+    database_path=DATABASE_PATH,
+) -> list[dict]:
+    if not chunk_ids:
+        return []
+
+    placeholders = ", ".join(
+        ["?"] * len(chunk_ids)
+    )
+
+    connection = get_connection(database_path)
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute(
+            f"""
+            SELECT
+                id,
+                document_id,
+                page_number,
+                text
+            FROM chunks
+            WHERE id IN ({placeholders})
+            """,
+            tuple(chunk_ids),
+        )
+
+        rows = cursor.fetchall()
+
+    finally:
+        connection.close()
+
+    chunks_by_id = {
+        row[0]: {
+            "id": row[0],
+            "document_id": row[1],
+            "page_number": row[2],
+            "text": row[3],
+        }
+        for row in rows
+    }
+
+    ordered_chunks = []
+
+    for chunk_id in chunk_ids:
+        chunk = chunks_by_id.get(chunk_id)
+
+        if chunk is not None:
+            ordered_chunks.append(chunk)
+
+    return ordered_chunks
